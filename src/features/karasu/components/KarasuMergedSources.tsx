@@ -298,7 +298,7 @@ const MergedSourcesContent = ({ manga }: { manga: MangaIdInfo & MangaTitleInfo }
     };
 
     const onDragEnd = ({ active, over }: DragEndEvent) => {
-        if (!over || active.id === over.id) {
+        if (isSaving || !over || active.id === over.id) {
             return;
         }
 

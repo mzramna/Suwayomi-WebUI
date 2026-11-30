@@ -70,6 +70,24 @@ const waitUntilStable = async (locator: Locator) => {
         .toBe(true);
 };
 
+const dragCAboveB = async (page: Page) => {
+    // arrasta a linha de C (embaixo) para cima da linha de B
+    const handle = rowOf(page, C_URL).locator('svg').first();
+    const target = rowOf(page, B_URL);
+    // o mouse só alcança elementos dentro da janela
+    await handle.scrollIntoViewIfNeeded();
+    await waitUntilStable(handle);
+    await waitUntilStable(target);
+    const handleBox = (await handle.boundingBox())!;
+    const targetBox = (await target.boundingBox())!;
+    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+    await page.mouse.down();
+    // o sensor só ativa depois de 8px de movimento
+    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y - 12, { steps: 4 });
+    await page.mouse.move(handleBox.x + handleBox.width / 2, targetBox.y + 4, { steps: 10 });
+    await page.mouse.up();
+};
+
 const lastPut = async (mock: { find: (filter: any) => Promise<any[]> }) => {
     const puts = await mock.find({ method: 'PUT', path: MERGED_PATH });
     return puts.at(-1);
@@ -146,21 +164,7 @@ test.describe('Manga page > Merged sources', () => {
         await openMergedSources(page);
         await expect.poll(() => rowUrls(page)).toEqual([B_URL, C_URL]);
 
-        // arrasta a linha de C (embaixo) para cima da linha de B
-        const handle = rowOf(page, C_URL).locator('svg').first();
-        const target = rowOf(page, B_URL);
-        // o mouse só alcança elementos dentro da janela
-        await handle.scrollIntoViewIfNeeded();
-        await waitUntilStable(handle);
-        await waitUntilStable(target);
-        const handleBox = (await handle.boundingBox())!;
-        const targetBox = (await target.boundingBox())!;
-        await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
-        await page.mouse.down();
-        // o sensor só ativa depois de 8px de movimento
-        await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y - 12, { steps: 4 });
-        await page.mouse.move(handleBox.x + handleBox.width / 2, targetBox.y + 4, { steps: 10 });
-        await page.mouse.up();
+        await dragCAboveB(page);
 
         const [put] = await mock.waitForRequests({ method: 'PUT', path: MERGED_PATH });
         expect(put.body).toEqual({ sources: [linked(SOURCE_C_ID, C_URL, 0), linked(SOURCE_B_ID, B_URL, 1)] });
@@ -170,6 +174,36 @@ test.describe('Manga page > Merged sources', () => {
         expect(operations[0].value).toEqual({
             sources: [linked(SOURCE_C_ID, C_URL, 0), linked(SOURCE_B_ID, B_URL, 1)],
         });
+    });
+
+    test('ignores a drag while the previous change is still being saved', async ({ page, mock }) => {
+        await seedLinkedSources(mock);
+        let release = () => {};
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        let puts = 0;
+        await page.route(`**${MERGED_PATH}`, async (route) => {
+            if (route.request().method() === 'PUT') {
+                puts += 1;
+                await gate;
+            }
+            await route.continue();
+        });
+        await openMergedSources(page);
+
+        const toggle = rowOf(page, B_URL).locator('input[type="checkbox"]');
+        await toggle.click();
+        await expect(toggle).toBeDisabled();
+        await dragCAboveB(page);
+        // dá tempo de um PUT indevido sair antes de liberar o primeiro
+        await page.waitForTimeout(500);
+        expect(puts).toBe(1);
+        release();
+
+        await expect(toggle).toBeEnabled();
+        await expect.poll(() => rowUrls(page)).toEqual([B_URL, C_URL]);
+        expect(await mock.find({ method: 'PUT', path: MERGED_PATH })).toHaveLength(1);
     });
 
     test('removes a linked source', async ({ page, mock }) => {
