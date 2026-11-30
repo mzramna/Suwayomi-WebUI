@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { KarasuApiError, KarasuRequests } from '@/features/karasu/Karasu.requests.ts';
 import type {
     KarasuBackupInfo,
@@ -21,7 +22,7 @@ type KarasuResource<Data> = {
     loading: boolean;
     refetch: () => Promise<void>;
     /** atualiza os dados localmente (ex.: com a resposta de um PUT) sem refazer a requisição */
-    setData: (data: Data) => void;
+    setData: Dispatch<SetStateAction<Data | undefined>>;
 };
 
 /**

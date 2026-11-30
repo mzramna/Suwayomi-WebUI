@@ -87,7 +87,7 @@ export const KarasuBackupsManager = () => {
 
         try {
             await KarasuRequests.deleteBackup(backup.id);
-            setData((backups ?? []).filter(({ id }) => id !== backup.id));
+            setData((current) => current?.filter(({ id }) => id !== backup.id));
             Notifications.success(t`Backup deleted`);
         } catch (e) {
             Notifications.error(t`Could not delete the backup`, getErrorMessage(e));

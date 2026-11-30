@@ -135,6 +135,33 @@ test.describe('Settings > Karasu: backups', () => {
         expect(operations[0].ts).toBeLessThanOrEqual(Date.now());
     });
 
+    test('keeps both backups removed when the first deletion finishes last', async ({ page, mock }) => {
+        let release = () => {};
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        await page.route(`**${KARASU}/backups/${PIXEL_BACKUP}`, async (route) => {
+            await gate;
+            await route.continue();
+        });
+        await page.goto('/settings/karasu');
+
+        const dialog = page.getByRole('dialog');
+        const confirmDelete = async (name: string) => {
+            await page.getByRole('listitem').filter({ hasText: name }).getByLabel('Delete').click();
+            await dialog.getByRole('button', { name: 'Delete' }).click();
+            await expect(dialog).toHaveCount(0);
+        };
+        await confirmDelete(PIXEL_BACKUP);
+        await confirmDelete(TABLET_BACKUP);
+        await expect(page.getByRole('listitem').filter({ hasText: TABLET_BACKUP })).toHaveCount(0);
+        release();
+
+        await expect(page.getByText('No backups uploaded by Karasu devices yet')).toBeVisible();
+        await expect(page.getByRole('listitem').filter({ hasText: 'tachibk' })).toHaveCount(0);
+        expect((await mock.state()).backups).toEqual([]);
+    });
+
     test('does not delete the backup when the confirmation is cancelled', async ({ page, mock }) => {
         await page.goto('/settings/karasu');
 
