@@ -11,7 +11,6 @@ import CardContent from '@mui/material/CardContent';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
 import { useLingui } from '@lingui/react/macro';
 import type { KarasuHealth } from '@/features/karasu/Karasu.types.ts';
 import { useKarasuAvailability } from '@/features/karasu/hooks/useKarasu.ts';
@@ -20,7 +19,6 @@ import {
     KARASU_DATABASE_TYPE_TO_TRANSLATION,
     KARASU_STORAGE_TYPE_TO_TRANSLATION,
 } from '@/features/karasu/Karasu.utils.ts';
-import { getErrorMessage } from '@/lib/HelperFunctions.ts';
 
 const InfoRow = ({ label, value }: { label: string; value: string }) => (
     <Stack sx={{ flexDirection: 'row', justifyContent: 'space-between', gap: 2 }}>
@@ -85,25 +83,7 @@ const StorageCardContent = ({ health }: { health: KarasuHealth }) => {
  */
 export const KarasuStorageCard = () => {
     const { t } = useLingui();
-    const { isAvailable, health, error, refetch } = useKarasuAvailability();
-
-    if (error) {
-        return (
-            <Card sx={{ m: 2 }}>
-                <CardContent>
-                    <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
-                        {t`Server storage`}
-                    </Typography>
-                    <Typography variant="body2" color="textSecondary" sx={{ mb: 1, wordBreak: 'break-word' }}>
-                        {t`Could not load the storage information`}: {getErrorMessage(error)}
-                    </Typography>
-                    <Button size="small" onClick={() => refetch()}>
-                        {t`Retry`}
-                    </Button>
-                </CardContent>
-            </Card>
-        );
-    }
+    const { isAvailable, health } = useKarasuAvailability();
 
     if (!isAvailable || !health) {
         return null;

@@ -1225,10 +1225,6 @@ msgstr "Could not load manga"
 msgid "Could not load the merged sources"
 msgstr "Could not load the merged sources"
 
-#: src/features/karasu/components/KarasuStorageCard.tsx
-msgid "Could not load the storage information"
-msgstr "Could not load the storage information"
-
 #: src/features/theme/components/ThemePreview.tsx
 msgid "Could not load theme fonts"
 msgstr "Could not load theme fonts"
@@ -3415,7 +3411,6 @@ msgstr "Resume"
 #: src/base/components/feedback/EmptyView.tsx
 #: src/base/components/SpinnerImage.tsx
 #: src/features/chapter/components/buttons/ChapterDownloadRetryButton.tsx
-#: src/features/karasu/components/KarasuStorageCard.tsx
 #: src/features/manga/hooks/useManageMangaLibraryState.tsx
 #: src/features/migration/components/migration-entry/MigrationDestinationEntry.tsx
 msgid "Retry"
