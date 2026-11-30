@@ -152,10 +152,6 @@ export class KarasuRequests {
 
     // fontes mescladas
 
-    static getMergedGroups(signal?: AbortSignal): Promise<KarasuMergedGroup[]> {
-        return karasuRequest<KarasuMergedGroup[]>('/merged', { signal });
-    }
-
     static getMangaMerged(mangaId: number, signal?: AbortSignal): Promise<KarasuMergedGroup> {
         return karasuRequest<KarasuMergedGroup>(`/manga/${mangaId}/merged`, { signal });
     }

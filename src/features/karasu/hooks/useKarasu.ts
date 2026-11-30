@@ -32,11 +32,10 @@ type KarasuResource<Data> = {
 const useKarasuResource = <Data>(
     fetcher: (signal: AbortSignal) => Promise<Data>,
     deps: unknown[],
-    enabled: boolean = true,
 ): KarasuResource<Data> => {
     const [data, setData] = useState<Data>();
     const [error, setError] = useState<unknown>();
-    const [loading, setLoading] = useState(enabled);
+    const [loading, setLoading] = useState(true);
     const requestIdRef = useRef(0);
     const abortRef = useRef<AbortController | null>(null);
     const fetcherRef = useRef(fetcher);
@@ -69,15 +68,10 @@ const useKarasuResource = <Data>(
     }, []);
 
     useEffect(() => {
-        if (!enabled) {
-            setLoading(false);
-            return () => {};
-        }
-
         load();
 
         return () => abortRef.current?.abort();
-    }, [enabled, load, ...deps]);
+    }, [load, ...deps]);
 
     return { data, error, loading, refetch: load, setData };
 };
@@ -176,15 +170,11 @@ export const useKarasuAvailability = (): KarasuAvailability => {
 
 // ---- recursos ----
 
-export const useKarasuBackups = (enabled: boolean = true) =>
-    useKarasuResource<KarasuBackupInfo[]>((signal) => KarasuRequests.getBackups(signal), [], enabled);
+export const useKarasuBackups = () =>
+    useKarasuResource<KarasuBackupInfo[]>((signal) => KarasuRequests.getBackups(signal), []);
 
-export const useKarasuMangaMerged = (mangaId: number, enabled: boolean = true) =>
-    useKarasuResource<KarasuMergedGroup>(
-        (signal) => KarasuRequests.getMangaMerged(mangaId, signal),
-        [mangaId],
-        enabled,
-    );
+export const useKarasuMangaMerged = (mangaId: number) =>
+    useKarasuResource<KarasuMergedGroup>((signal) => KarasuRequests.getMangaMerged(mangaId, signal), [mangaId]);
 
-export const useKarasuDownloadPolicy = (enabled: boolean = true) =>
-    useKarasuResource<KarasuDownloadPolicyResponse>((signal) => KarasuRequests.getDownloadPolicy(signal), [], enabled);
+export const useKarasuDownloadPolicy = () =>
+    useKarasuResource<KarasuDownloadPolicyResponse>((signal) => KarasuRequests.getDownloadPolicy(signal), []);
